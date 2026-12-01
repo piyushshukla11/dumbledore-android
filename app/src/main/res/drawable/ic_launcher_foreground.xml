@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- A pointed hat with a brim and a star. -->
+    <path android:fillColor="#F5C542" android:pathData="M54,22 L74,74 L34,74 Z" />
+    <path android:fillColor="#F5C542" android:pathData="M26,74 L82,74 L82,80 L26,80 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,40 L56,46 L62,46 L57,50 L59,56 L54,52 L49,56 L51,50 L46,46 L52,46 Z" />
+</vector>

@@ -1,0 +1,26 @@
+# Build output and tools
+build/
+.gradle/
+.kotlin/
+*.apk
+*.aab
+*.class
+
+# Local configuration (the SDK path is personal)
+local.properties
+
+# Signing keys and secrets must never be committed
+*.jks
+*.keystore
+*.pem
+*.key
+.env
+.env.*
+keystore.properties
+
+# Editors and OS
+.idea/
+*.iml
+.DS_Store
+*.swp
+captures/

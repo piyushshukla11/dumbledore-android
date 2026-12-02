@@ -34,10 +34,10 @@ jobs:
         with:
           python-version: "3.12"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Install the computer side (phone-api-v1-1 until it is merged, then main)
+      - name: Install the computer side from its main branch
         run: |
           python -m venv /tmp/dw
-          /tmp/dw/bin/pip install "dumbledore[phone] @ git+https://github.com/piyushshukla11/DUMBLEDORE.git@phone-api-v1-1"
+          /tmp/dw/bin/pip install "dumbledore[phone] @ git+https://github.com/piyushshukla11/DUMBLEDORE.git@main"
       - name: Run the client against it
         env:
           DUMBLEDORE_BIN: /tmp/dw/bin/dumbledore

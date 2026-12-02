@@ -153,4 +153,65 @@ class ClientTest {
             assertEquals(408, error.status)
         }
     }
+
+    @Test
+    fun `older servers without protocol 1_1 still parse`() = runBlocking {
+        TestServer { _, path, _, _ ->
+            when (path) {
+                "/v1/status" -> ok("""{"name":"D","version":"0.12.0","model":"m","device":"p"}""")
+                "/v1/jobs/j" -> ok("""{"id":"j","status":"done","answer":"hi"}""")
+                else -> 404 to """{"error":"Not found"}"""
+            }
+        }.use { server ->
+            val client = DumbledoreClient("127.0.0.1", server.port, server.fingerprint, "t")
+            val status = client.status()
+            assertEquals("1.0", status.protocol)
+            assertTrue(!status.supportsInbox)
+            val job = client.job("j")
+            assertEquals(emptyList(), job.plan)
+            assertTrue(!job.partial)
+            val error = assertFailsWith<ApiException> { client.inbox() }
+            assertEquals(404, error.status)
+        }
+    }
+
+    @Test
+    fun `reads the plan and a partial answer`() = runBlocking {
+        TestServer { _, _, _, _ ->
+            ok("""{"id":"j","status":"done","answer":"best effort","plan":["read","report"],"partial":true}""")
+        }.use { server ->
+            val job = DumbledoreClient("127.0.0.1", server.port, server.fingerprint, "t").job("j")
+            assertEquals(listOf("read", "report"), job.plan)
+            assertTrue(job.partial)
+        }
+    }
+
+    @Test
+    fun `inbox brief and notes`() = runBlocking {
+        val seen = mutableListOf<String>()
+        TestServer { method, path, _, _ ->
+            seen += "$method $path"
+            when {
+                path == "/v1/status" -> ok("""{"protocol":"1.1"}""")
+                path == "/v1/inbox" || path == "/v1/inbox?unread=1" ->
+                    ok("""{"items":[{"id":4,"ts":1.8e9,"rule":"applog","title":"3 new errors","body":"ERROR db","read":false}]}""")
+                path == "/v1/inbox/4/read" ->
+                    ok("""{"id":4,"ts":1.8e9,"rule":"applog","title":"3 new errors","body":"ERROR db","read":true}""")
+                path == "/v1/brief" -> ok("""{"brief":"Brief for Wednesday"}""")
+                path == "/v1/memory" -> ok("""{"notes":[{"id":1,"kind":"preference","text":"I use pytest","pinned":true}]}""")
+                else -> 404 to """{"error":"Not found"}"""
+            }
+        }.use { server ->
+            val client = DumbledoreClient("127.0.0.1", server.port, server.fingerprint, "t")
+            assertTrue(client.status().supportsInbox)
+            assertEquals("3 new errors", client.inbox(unreadOnly = true).single().title)
+            assertEquals(1, client.inbox().size)
+            assertTrue(client.readInboxItem(4).read)
+            assertEquals("Brief for Wednesday", client.brief())
+            val note = client.memory().single()
+            assertEquals("I use pytest", note.text)
+            assertTrue(note.pinned)
+            assertTrue("GET /v1/inbox?unread=1" in seen)
+        }
+    }
 }

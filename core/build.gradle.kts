@@ -25,6 +25,10 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
+    }
     // Optional end-to-end test against a real `dumbledore phone serve`.
     environment("DUMBLEDORE_BIN", System.getenv("DUMBLEDORE_BIN") ?: "")
 }

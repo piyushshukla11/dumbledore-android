@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -130,7 +133,12 @@ private fun scanQr(context: Context, viewModel: MainViewModel) {
         .addOnSuccessListener { code -> code.rawValue?.let(viewModel::onLink) }
 }
 
-private enum class Tab(val label: String) { Chat("Ask"), Reminders("Reminders"), Settings("Settings") }
+private enum class Tab(val label: String) {
+    Chat("Ask"),
+    Inbox("Inbox"),
+    Reminders("Reminders"),
+    Settings("Settings"),
+}
 
 @Composable
 private fun HomeScreen(viewModel: MainViewModel) {
@@ -141,6 +149,7 @@ private fun HomeScreen(viewModel: MainViewModel) {
         Column(Modifier.weight(1f)) {
             when (tab) {
                 Tab.Chat -> ChatScreen(viewModel)
+                Tab.Inbox -> InboxScreen(viewModel)
                 Tab.Reminders -> RemindersScreen(viewModel)
                 Tab.Settings -> SettingsScreen(viewModel)
             }
@@ -180,6 +189,16 @@ private fun ChatScreen(viewModel: MainViewModel) {
                         TextButton(onClick = viewModel::cancelRequest) { Text("Stop") }
                     }
                 }
+                if (state.plan.isNotEmpty()) {
+                    item {
+                        Column(Modifier.fillMaxWidth().padding(start = 8.dp)) {
+                            Text("Plan", style = MaterialTheme.typography.labelMedium)
+                            state.plan.forEachIndexed { index, step ->
+                                Text("${index + 1}. $step", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -213,7 +232,16 @@ private fun Bubble(message: ChatMessage) {
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start) {
         Card(colors = CardDefaults.cardColors(containerColor = container), modifier = Modifier.fillMaxWidth(0.9f)) {
-            Text(message.text, Modifier.padding(12.dp))
+            Column(Modifier.padding(12.dp)) {
+                Text(message.text)
+                if (message.partial) {
+                    Text(
+                        "The assistant ran out of steps, so this may be unfinished.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
         }
     }
 }
@@ -225,9 +253,13 @@ private fun ApprovalDialog(pending: PendingApproval, answer: (Boolean) -> Unit) 
         onDismissRequest = { answer(false) },
         title = { Text("Allow ${pending.tool}?") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // A code change arrives as a diff, which can be long: let it scroll.
+            Column(
+                Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text("Risk: ${pending.risk}")
-                pending.warning?.let { Text(it) }
+                pending.warning?.let { Text(it, fontFamily = FontFamily.Monospace) }
                 Text(pending.arguments, fontFamily = FontFamily.Monospace, maxLines = 12, overflow = TextOverflow.Ellipsis)
                 Text("No answer within two minutes counts as no.", style = MaterialTheme.typography.bodySmall)
             }
@@ -289,14 +321,24 @@ private fun ReminderRow(reminder: Reminder, onDone: () -> Unit) {
 private fun SettingsScreen(viewModel: MainViewModel) {
     val state by viewModel.state.collectAsState()
     var confirm by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { viewModel.refreshNotes() }
 
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Text("Paired computer", style = MaterialTheme.typography.titleMedium)
         Text(state.connection?.let { "${state.computerName.ifBlank { "Dumbledore" }} at ${it.host}:${it.port}" } ?: "")
         Text(
             "Messages travel over an encrypted connection that only accepts your computer's own certificate.",
             style = MaterialTheme.typography.bodySmall,
         )
+        if (state.notes.isNotEmpty()) {
+            Text("Notes saved on your computer (read-only)", style = MaterialTheme.typography.titleMedium)
+            state.notes.take(20).forEach {
+                Text("${if (it.pinned) "pinned " else ""}${it.kind}: ${it.text}", style = MaterialTheme.typography.bodySmall)
+            }
+        }
         OutlinedButton(onClick = { confirm = true }) { Text("Unpair this phone") }
     }
 
@@ -312,6 +354,48 @@ private fun SettingsScreen(viewModel: MainViewModel) {
                 }) { Text("Unpair") }
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+
+@Composable
+private fun InboxScreen(viewModel: MainViewModel) {
+    val state by viewModel.state.collectAsState()
+    var open by rememberSaveable { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) { viewModel.refreshInbox() }
+
+    Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!state.supportsInbox) {
+            Text("Your computer's Dumbledore is older than this app expects. Update it to see the inbox and the daily brief.")
+        } else {
+            Button(onClick = viewModel::loadBrief) { Text("Today's brief") }
+        }
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.supportsInbox && state.inbox.isEmpty()) item { Text("Nothing from your automations yet.") }
+            items(state.inbox) { item ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        TextButton(onClick = {
+                            open = if (open == item.id) null else item.id
+                            if (!item.read) viewModel.openInboxItem(item.id)
+                        }) {
+                            Text(if (item.read) item.title else "* ${item.title}", style = MaterialTheme.typography.titleSmall)
+                        }
+                        Text(item.rule, style = MaterialTheme.typography.bodySmall)
+                        if (open == item.id) Text(item.body, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+
+    state.brief?.let { brief ->
+        AlertDialog(
+            onDismissRequest = viewModel::closeBrief,
+            title = { Text("Today") },
+            text = { Text(brief, Modifier.verticalScroll(rememberScrollState()), fontFamily = FontFamily.Monospace) },
+            confirmButton = { TextButton(onClick = viewModel::closeBrief) { Text("Close") } },
         )
     }
 }

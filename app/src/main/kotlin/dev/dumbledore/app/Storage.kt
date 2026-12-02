@@ -40,9 +40,9 @@ class ConnectionStore(context: Context) {
     }
 }
 
-/** Reminder ids that already produced a notification, so each one rings once. */
-class NotifiedStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("notified", Context.MODE_PRIVATE)
+/** Ids that already produced a notification, so each one rings once. */
+class NotifiedStore(context: Context, name: String = "notified") {
+    private val prefs = context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE)
 
     /** Returns true the first time an id is seen. */
     fun firstTime(id: Int): Boolean {

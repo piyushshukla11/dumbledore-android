@@ -19,7 +19,11 @@ data class Status(
     val version: String = "",
     val model: String = "",
     val device: String = "",
-)
+    /** "1.0" servers do not send this; 1.1 adds the inbox, the brief and saved notes. */
+    val protocol: String = "1.0",
+) {
+    val supportsInbox: Boolean get() = protocol != "1.0"
+}
 
 @Serializable
 data class PendingApproval(
@@ -46,6 +50,9 @@ data class JobView(
     val answer: String = "",
     val error: String? = null,
     val events: List<JobEvent> = emptyList(),
+    val plan: List<String> = emptyList(),
+    /** True when the answer is the best effort after the assistant ran out of steps. */
+    val partial: Boolean = false,
     @SerialName("pending_approval") val pendingApproval: PendingApproval? = null,
 ) {
     val isFinished: Boolean get() = status == "done" || status == "error" || status == "cancelled"
@@ -58,6 +65,33 @@ data class Reminder(
     @SerialName("due_ts") val dueTs: Double? = null,
     val status: String = "open",
 )
+
+@Serializable
+data class InboxItem(
+    val id: Int,
+    val ts: Double = 0.0,
+    val rule: String = "",
+    val title: String,
+    val body: String = "",
+    val read: Boolean = false,
+)
+
+@Serializable
+data class MemoryNote(
+    val id: Int,
+    val kind: String = "fact",
+    val text: String,
+    val pinned: Boolean = false,
+)
+
+@Serializable
+internal data class InboxList(val items: List<InboxItem> = emptyList())
+
+@Serializable
+internal data class BriefBody(val brief: String = "")
+
+@Serializable
+internal data class MemoryList(val notes: List<MemoryNote> = emptyList())
 
 @Serializable
 internal data class AskResponse(@SerialName("job_id") val jobId: String)

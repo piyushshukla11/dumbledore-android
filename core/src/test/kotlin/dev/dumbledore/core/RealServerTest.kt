@@ -57,7 +57,9 @@ class RealServerTest {
             val anonymous = DumbledoreClient(link.host, link.port, link.fingerprint)
             val connection = anonymous.pair(link.code, "kotlin test")
             val client = DumbledoreClient(connection)
-            assertEquals("kotlin test", client.status().device)
+            val status = client.status()
+            assertEquals("kotlin test", status.device)
+            assertTrue(status.supportsInbox, "needs a Dumbledore with protocol 1.1")
 
             // The code works once.
             val reuse = runCatching { anonymous.pair(link.code, "again") }.exceptionOrNull()
@@ -69,6 +71,11 @@ class RealServerTest {
             assertNotNull(items[0].dueTs)
             client.finish(items[0].id)
             assertEquals(0, client.reminders().size)
+
+            // Protocol 1.1: nothing in the inbox or memory yet, and a brief is available.
+            assertEquals(0, client.inbox().size)
+            assertEquals(0, client.memory().size)
+            assertTrue(client.brief().contains("Reminders"))
 
             // No model is running, so the request must end in a clean error, not a hang.
             val job = client.ask("hello")

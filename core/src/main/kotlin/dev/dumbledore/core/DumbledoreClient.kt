@@ -136,6 +136,20 @@ class DumbledoreClient(
         call("POST", "/v1/reminders/$id/snooze", obj("until" to until))
     }
 
+    /** What the computer's scheduled automations found (protocol 1.1 and newer). */
+    suspend fun inbox(unreadOnly: Boolean = false): List<InboxItem> =
+        json.decodeFromString<InboxList>(call("GET", "/v1/inbox" + if (unreadOnly) "?unread=1" else "")).items
+
+    suspend fun readInboxItem(id: Int): InboxItem =
+        json.decodeFromString(call("POST", "/v1/inbox/$id/read"))
+
+    /** Today's summary, written by the computer. */
+    suspend fun brief(): String = json.decodeFromString<BriefBody>(call("GET", "/v1/brief")).brief
+
+    /** Notes saved on the computer. Read-only: they are added and removed there. */
+    suspend fun memory(): List<MemoryNote> =
+        json.decodeFromString<MemoryList>(call("GET", "/v1/memory")).notes
+
     /** Ids come from the server; refuse anything that could change the shape of the URL. */
     private fun segment(value: String): String {
         require(value.isNotEmpty() && value.all { it.isLetterOrDigit() || it == '-' || it == '_' }) { "Bad id" }

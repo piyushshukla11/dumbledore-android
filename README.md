@@ -5,6 +5,10 @@ The phone companion to [Dumbledore](https://github.com/piyushshukla11/DUMBLEDORE
 - Ask questions and see what the assistant did, step by step.
 - Approve or deny anything that changes something, from the phone. No answer counts as no.
 - Add and finish reminders, and get a notification when one is due.
+- See the assistant's plan while it works, and a note when an answer is only its best effort because it ran out of steps.
+- Read what your computer's scheduled checks found (the inbox, with a notification for new items) and today's brief.
+- See, read-only, the notes your assistant has saved about you. Saving and deleting notes stays on the computer.
+- Review a code change as a scrollable diff before approving it.
 
 ## How it stays safe
 
@@ -23,7 +27,7 @@ dumbledore phone serve --host 0.0.0.0     # listen on your network
 dumbledore phone pair                     # shows the QR code
 ```
 
-On the phone: install the app, tap **Scan the QR code**, check the address and fingerprint, and pair. To reach your computer away from home, use a private network such as Tailscale or WireGuard; do not expose the port to the internet.
+Needs Dumbledore 0.19 or newer on the computer for the inbox, brief and notes; an older one still works for questions and reminders. On the phone: install the app, tap **Scan the QR code**, check the address and fingerprint, and pair. To reach your computer away from home, use a private network such as Tailscale or WireGuard; do not expose the port to the internet.
 
 ## Building
 

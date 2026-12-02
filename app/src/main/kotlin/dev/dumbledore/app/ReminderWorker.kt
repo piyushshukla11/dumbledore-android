@@ -73,6 +73,29 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             @Suppress("MissingPermission") // checked above
             NotificationManagerCompat.from(applicationContext).notify(reminder.id, notification)
         }
+
+        notifyAboutInbox(DumbledoreClient(connection), allowed)
         return Result.success()
+    }
+
+    /** New things the computer's automations found. Older computers have no inbox; that is fine. */
+    private suspend fun notifyAboutInbox(client: DumbledoreClient, allowed: Boolean) {
+        val items = try {
+            client.inbox(unreadOnly = true)
+        } catch (_: IOException) {
+            return // no inbox on this computer, or it is not reachable right now
+        }
+        val notified = NotifiedStore(applicationContext, "notified_inbox")
+        for (item in items) {
+            if (!notified.firstTime(item.id) || !allowed) continue
+            val notification = NotificationCompat.Builder(applicationContext, REMINDER_CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(item.title)
+                .setContentText(item.body.lineSequence().firstOrNull().orEmpty())
+                .setAutoCancel(true)
+                .build()
+            @Suppress("MissingPermission") // checked by the caller
+            NotificationManagerCompat.from(applicationContext).notify(100_000 + item.id, notification)
+        }
     }
 }

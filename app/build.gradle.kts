@@ -52,6 +52,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+    // The code scanner library pulls in an old Fragment; the activity-result API needs 1.3 or newer.
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
     // Keeps the pairing token encrypted at rest with a key in the Android Keystore.
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     // Google's code scanner needs no camera permission: the system shows its own scan screen.

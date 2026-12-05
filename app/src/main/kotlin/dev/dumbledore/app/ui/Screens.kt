@@ -108,7 +108,7 @@ private fun PairScreen(viewModel: MainViewModel) {
             "Your assistant runs on your own computer. This app only talks to it, " +
                 "and only after you pair it.",
         )
-        Text("On the computer: pip install \"dumbledore[phone]\", then run\n  dumbledore phone serve --host 0.0.0.0\n  dumbledore phone pair", fontFamily = FontFamily.Monospace)
+        Text("On the computer: install Dumbledore with its phone extra (see this app's README), then run\n  dumbledore phone serve --host 0.0.0.0\n  dumbledore phone pair", fontFamily = FontFamily.Monospace)
         Button(onClick = { scanQr(context, viewModel) }, modifier = Modifier.fillMaxWidth()) { Text("Scan the QR code") }
         Text("or paste the link")
         OutlinedTextField(

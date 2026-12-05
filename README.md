@@ -22,7 +22,8 @@ The phone companion to [Dumbledore](https://github.com/piyushshukla11/DUMBLEDORE
 On the computer:
 
 ```bash
-pip install "dumbledore[phone]"
+# not from PyPI: the "dumbledore" package there is someone else's
+pipx install "dumbledore[phone] @ git+https://github.com/piyushshukla11/DUMBLEDORE.git"
 dumbledore phone serve --host 0.0.0.0     # listen on your network
 dumbledore phone pair                     # shows the QR code
 ```
